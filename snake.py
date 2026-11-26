@@ -63,6 +63,7 @@ def mover_serpiente():
         case 1:
             nueva_cabeza[0] -= 1
         case 2:
+            
             nueva_cabeza[0] += 1
         case 3:
             nueva_cabeza[1] -= 1
