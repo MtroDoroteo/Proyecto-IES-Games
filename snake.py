@@ -8,149 +8,177 @@ import random as r
 tablero=[
     [0,0,0,0,0,0,0,0,0,0],
     [0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,1,0,0,0,0],
+    [0,0,0,0,0,0,1,0,0,0],
     [0,0,0,0,0,0,0,0,0,0],
     [0,0,0,0,0,0,0,0,0,0]
 ]
 
 vivo = True
+movimiento = 4
 
-posicion = {
-    'x':2,
-    'y':5
-}
+snake = [
+    [2,6],
+    [2,5],
+    [2,4],
+]
 
 #FUNCIONES PRINCIPALES
 
-def generar_manzana():
-    m_x = r.randint(0,4)
-    m_y = r.randint(0,9)
+def detectar_tecla(event):
 
-    while tablero[m_x][m_y] == 1:
-        m_x = r.randint(0,4)
-        m_y = r.randint(0,9)
-    global manzana
-    manzana = {
-        'x': m_x,
-        'y': m_y
+    global movimiento
+
+    teclas = {
+        "Up": 1,
+        "Down": 2,
+        "Left": 3,
+        "Right": 4
     }
 
-    cambiar_tablero(manzana["x"], manzana["y"], 2)
+    # Direcciones contrarias
+    contrarias = {
+        1: 2,  # Arriba -> Abajo
+        2: 1,  # Abajo -> Arriba
+        3: 4,  # Izquierda -> Derecha
+        4: 3   # Derecha -> Izquierda
+    }
+
+    if event.keysym in teclas:
+
+        nueva_direccion = teclas[event.keysym]
+
+        # Comprobar que no sea la dirección contraria
+        if nueva_direccion != contrarias[movimiento]:
+            movimiento = nueva_direccion
+
+def mover_serpiente():
+    global vivo
+
+    if not vivo:
+        return
+
+    nueva_cabeza = snake[0].copy()
+
+    match movimiento:
+        case 1:
+            nueva_cabeza[0] -= 1
+        case 2:
+            nueva_cabeza[0] += 1
+        case 3:
+            nueva_cabeza[1] -= 1
+        case 4:
+            nueva_cabeza[1] += 1
+
+    # Comprobar límites
+    if (nueva_cabeza[0] < 0 or nueva_cabeza[0] >= 5 or
+        nueva_cabeza[1] < 0 or nueva_cabeza[1] >= 10):
+
+        vivo = False
+        messagebox.showerror("", "GAME OVER")
+        return
+
+    # Comprobar si comió
+    comio = nueva_cabeza == [manzana["x"], manzana["y"]]
+
+    # Comprobar colisión con el cuerpo
+    cuerpo = snake if comio else snake[:-1]
+
+    if nueva_cabeza in cuerpo:
+        vivo = False
+        messagebox.showerror("", "GAME OVER")
+        return
+
+    # Agregar nueva cabeza
+    snake.insert(0, nueva_cabeza)
+
+    # Si no comió, eliminar la cola
+    if not comio:
+        snake.pop()
+    else:
+        generar_manzana()
+
+    dibujar_tablero()
+
+    ventana.after(200, mover_serpiente)
+
+def generar_manzana():
+
+    while True:
+        m_x = r.randint(0, 4)
+        m_y = r.randint(0, 9)
+
+        if [m_x, m_y] not in snake:
+            break
+
+    global manzana
+
+    manzana = {
+        "x": m_x,
+        "y": m_y
+    }
 
 def reiniciar_todo():
-    global vivo
-    limpiar_tablero(posicion["x"], posicion["y"])
-    quitar_manzanas(manzana["x"], manzana["y"])
-    posicion["x"] = 2
-    posicion["y"] = 5
-    tablero[posicion["x"]][posicion["y"]] = 1
+    global vivo, snake, movimiento
+
+    snake = [[2, 5]]
+    movimiento = 4
     vivo = True
+
     generar_manzana()
     dibujar_tablero()
 
-def arriba():
-    global vivo
-    if vivo:
-        if posicion["x"] > 0:
-            limpiar_tablero(posicion["x"], posicion["y"])
-            cambiar_tablero(posicion["x"]-1,posicion["y"], 1)
-
-            posicion["x"] -= 1
-
-            comprobar_comer()
-
-            dibujar_tablero()
-        else:
-            messagebox.showerror("","GAME OVER")
-            vivo = False
-
-def abajo():
-    global vivo
-    if vivo:
-        if posicion["x"]+1 < 5:
-            limpiar_tablero(posicion["x"], posicion["y"])
-            cambiar_tablero(posicion["x"]+1, posicion["y"], 1)
-            posicion["x"] += 1
-            
-            comprobar_comer()
-            
-            dibujar_tablero()
-        else:
-            vivo = False
-            messagebox.showerror("","GAME OVER")
-
-def izquierda():
-    global vivo
-    if vivo:
-        if posicion["y"] > 0:
-            limpiar_tablero(posicion["x"], posicion["y"])
-            cambiar_tablero(posicion["x"], posicion["y"]-1, 1)
-            posicion["y"] -= 1
-            
-            comprobar_comer()
-            
-            dibujar_tablero()
-        else:
-            vivo = False
-            messagebox.showerror("","GAME OVER")
-
-def derecha():
-    global vivo
-    if vivo:
-        if posicion["y"] < 9:
-            limpiar_tablero(posicion["x"], posicion["y"])
-            cambiar_tablero(posicion["x"], posicion["y"]+1, 1)
-            posicion["y"] += 1
-            
-            comprobar_comer()
-            
-            dibujar_tablero()
-        else:
-            vivo = False
-            messagebox.showerror("","GAME OVER")
+    mover_serpiente()
 
 #FUNCIONES AUXILIARES
-def comprobar_comer():
-    if posicion["x"] == manzana["x"] and posicion["y"] == manzana["y"]:
-        generar_manzana()
+def cambiar_mov(mov):
+    global movimiento
+    movimiento = mov
 
 def cambiar_tablero(x,y,valor):
     tablero[x][y] = valor
 
-def quitar_manzanas(x,y):
-    tablero[x][y] = 0
+def dibujar_tablero():
 
-def limpiar_tablero(x,y):
-    global tablero
-    tablero[x][y] = 0
     canva.delete("all")
 
-def dibujar_tablero():
+    # Dibujar cuadrícula
     for fila in range(5):
-            for columna in range(10):
-                #DIBUJAMOS LA CUADRICULA
-                canva.create_rectangle(
-                            (columna * 75) + 2, (fila * 75) + 2,
-                            (columna * 75) + 77, (fila * 75) + 77,
-                            outline="#000000"
-                            )
-                #COLOCAMOS UN CIRCULO VERDE DONDE HAYA UN 1 EN EL ARREGLO
-                if tablero[fila][columna] == 1:
-                    canva.create_oval(
-                        (columna * 75) + 7, (fila * 75) + 7,
-                        (columna * 75) + 72, (fila * 75) + 72,
-                        fill="#00FF00"
-                    )
-                
-                if tablero[fila][columna] == 2:
-                    canva.create_oval(
-                        (columna * 75) + 15, (fila * 75) + 15,
-                        (columna * 75) + 61, (fila * 75) + 61,
-                        fill="#FF0000"
-                    )
+        for columna in range(10):
+
+            canva.create_rectangle(
+                (columna * 75) + 2,
+                (fila * 75) + 2,
+                (columna * 75) + 77,
+                (fila * 75) + 77,
+                outline="#000000"
+            )
+
+    # Dibujar manzana
+    canva.create_oval(
+        (manzana["y"] * 75) + 15,
+        (manzana["x"] * 75) + 15,
+        (manzana["y"] * 75) + 61,
+        (manzana["x"] * 75) + 61,
+        fill="#FF0000"
+    )
+
+    # Dibujar serpiente
+    for segmento in snake:
+
+        fila = segmento[0]
+        columna = segmento[1]
+
+        canva.create_oval(
+            (columna * 75) + 7,
+            (fila * 75) + 7,
+            (columna * 75) + 72,
+            (fila * 75) + 72,
+            fill="#00FF00"
+        )
 
 #MAIN
 def main():
+    global ventana
     ventana = tk.Tk()
     ventana.geometry("1000x600")
     ventana.title("Snake")
@@ -174,12 +202,12 @@ def main():
         command= lambda: reiniciar_todo()
     )
     reiniciar.pack()
-                
-    ventana.bind("<Up>", lambda event: arriba())
-    ventana.bind("<Down>", lambda event: abajo())
-    ventana.bind("<Left>", lambda event: izquierda())
-    ventana.bind("<Right>", lambda event: derecha())
+    
+    mover_serpiente()
+
+    ventana.bind("<KeyPress>", detectar_tecla)
     ventana.bind("<r>", lambda event: reiniciar_todo())
+    ventana.focus_set()
     ventana.mainloop()
 
 main()
